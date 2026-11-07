@@ -1,7 +1,7 @@
-﻿using System;
-
-using Avalonia;
+﻿using Avalonia;
 using ReactiveUI.Avalonia;
+using System;
+using System.Threading;
 
 namespace Vocup.Desktop;
 
@@ -11,12 +11,23 @@ class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        using SingleInstanceApp singleInstance = new("Vocup");
+        if (singleInstance.IsPrimaryInstance)
+        {
+            BuildAvaloniaApp(singleInstance).StartWithClassicDesktopLifetime(args);
+        }
+        else
+        {
+            using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+            singleInstance.NotifyPrimaryInstance(args, cts.Token).GetAwaiter().GetResult();
+        }
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
-    public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp(SingleInstanceApp singleInstance)
+        => AppBuilder.Configure(() => new App(singleInstance))
             .UsePlatformDetect()
             .WithInterFont()
             .LogToTrace()
