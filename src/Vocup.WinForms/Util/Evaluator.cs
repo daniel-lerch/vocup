@@ -148,12 +148,12 @@ namespace Vocup.Util
             {
                 if (result[i] == '(')
                 {
-                    // Nested parentheses or a non whitespace character in front of an opening parenthesis
-                    // will not be treated as the start of an optional expression.
+                    // Allow an optional suffix attached to a word, but keep punctuation
+                    // such as the slash in "upset (about sth)/(that)" literal.
 
                     if (!isOptional)
                     {
-                        if (i == 0)
+                        if (i == 0 || char.IsLetterOrDigit(result[i - 1]))
                         {
                             optionalStart = i;
                         }
@@ -184,7 +184,9 @@ namespace Vocup.Util
 
                         if (!end)
                         {
-                            if (optionalSpace != -1) tail = optionalSpace = 1;
+                            // Only a leading optional word owns the following space.
+                            // Removing the suffix in "book(s) wanted" must leave it intact.
+                            if (optionalStart == 0 && optionalSpace == 0) tail = optionalSpace = 1;
 
                             // After an optional segment must follow a mandatory segment.
                             previousStart = i + tail + 1;
